@@ -5,6 +5,7 @@ from pathlib import Path
 
 
 DATA_DIR = Path(__file__).resolve().parent / "data"
+RAW_DIR = DATA_DIR / "raw"
 OUTPUT = DATA_DIR / "processed" / "2024-07_htc_completed.tsv"
 
 JULY_START = 1719784800             # july 2024 in UTC+2
@@ -15,7 +16,7 @@ def main():
     jobs = {}
     fieldnames = None
     for month in range(1, 13):
-        path = DATA_DIR / f"{month:02d}.tsv.tar.gz"
+        path = RAW_DIR / f"{month:02d}.tsv.tar.gz"
         print(f"Reading {path.name} ...", flush=True)
         with tarfile.open(path, "r:gz") as archive:
             for member in archive:
