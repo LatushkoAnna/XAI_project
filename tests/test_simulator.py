@@ -44,7 +44,6 @@ class SimulatorTests(unittest.TestCase):
         self.assertEqual(result["status"], "VALID")
         self.assertEqual(result["mean_wait_seconds"], 0)
         self.assertEqual(result["zero_wait_pct"], 100)
-        self.assertEqual(result["last_completion"], 5)
         self.assertEqual(result["cpu_utilization_pct"], 15)
         self.assertEqual(result["ram_utilization_pct"], 15)
 
@@ -54,7 +53,6 @@ class SimulatorTests(unittest.TestCase):
         self.assertEqual(result["mean_wait_seconds"], 1.5)
         self.assertEqual(result["median_wait_seconds"], 0)
         self.assertEqual(result["p95_wait_seconds"], 3)
-        self.assertEqual(result["last_completion"], 11)
         self.assertEqual(result["cpu_utilization_pct"], 70)
         self.assertEqual(result["ram_utilization_pct"], 70)
 
@@ -78,7 +76,7 @@ class SimulatorTests(unittest.TestCase):
         jobs = [record(1, elapsed=5), record(2), record(3, eligible=5)]
         result = self.replay(jobs, policy, cpus=1, memory=1)
         self.assertEqual(calls, [(0, 1, (1, 2)), (5, 1, (2, 3)), (6, 1, (3,))])
-        self.assertEqual(result["last_completion"], 7)
+        self.assertEqual(result["jobs"], 3)
 
     def test_simultaneous_completions_release_all_resources(self):
         calls = []
@@ -91,7 +89,7 @@ class SimulatorTests(unittest.TestCase):
         result = self.replay(jobs, policy, cpus=3, memory=4)
         self.assertEqual(calls, [(0, 3, 4), (5, 3, 4)])
         self.assertEqual(result["mean_wait_seconds"], 0)
-        self.assertEqual(result["last_completion"], 6)
+        self.assertEqual(result["jobs"], 3)
 
     def test_selection_is_one_batch_even_when_resources_remain(self):
         calls = []

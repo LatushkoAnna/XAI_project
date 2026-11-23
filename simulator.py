@@ -79,7 +79,6 @@ def simulate(records, policy, cpus=CPUS, memory_mb=MEMORY_MB,
     waits = []
     free_cpus, free_memory = cpus, memory_mb
     cpu_seconds = memory_seconds = 0
-    current_time = window_start
 
     while incoming is not None or waiting or running:
         events = []
@@ -134,7 +133,6 @@ def simulate(records, policy, cpus=CPUS, memory_mb=MEMORY_MB,
         "zero_wait_pct": 100 * waits.count(0) / count if count else 0,
         "cpu_utilization_pct": 100 * cpu_seconds / (cpus * window),
         "ram_utilization_pct": 100 * memory_seconds / (memory_mb * window),
-        "last_completion": current_time,
     }
 
 
