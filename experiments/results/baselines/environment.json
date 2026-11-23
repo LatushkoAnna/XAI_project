@@ -1,0 +1,9 @@
+{
+  "cpu": "AMD Ryzen 7 3750H",
+  "physical_cores": 4,
+  "logical_processors": 8,
+  "ram_gib": 5.9,
+  "os": "Windows 11",
+  "python": "3.14.0",
+  "replay_timeout_seconds": 1380
+}
