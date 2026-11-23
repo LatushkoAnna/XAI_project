@@ -10,7 +10,7 @@ The data is in `data/processed/2024-07_htc_completed.tsv`: 1,626,015 jobs that b
 
 The cluster has 18,368 CPU units and 57,904,000 MB of RAM (`1 GB = 1000 MB`). We treat these as one shared pool, without individual nodes, GPUs, account limits, or priorities.
 
-The cluster is empty at the start. A job arrives at `eligible` and needs `alloccpus` CPU units and `allocmem` MB of RAM. Once started, it keeps those resources until it finishes and cannot be interrupted or moved. Its duration is the recorded `elapsed`, which stays the same for every policy. Input jobs must have positive CPU/RAM requests and durations, and each job must fit the total cluster capacity.
+The cluster is empty at the start. A job arrives at `eligible` and needs `alloccpus` CPU units and `allocmem` MB of RAM. Once started, it keeps those resources until it finishes and cannot be interrupted or moved. Its duration is the recorded `elapsed`, which stays the same for every policy. Input jobs must have positive CPU/RAM requests, `timelimit`, and durations, and each job must fit the total cluster capacity. The input must be sorted by `(eligible, jobid)` with unique integer IDs.
 
 We keep running after July until all jobs finish. There is no cutoff for how long a job can wait.
 
@@ -44,6 +44,10 @@ The scheduler can use the supplied state and the fixed cluster capacities above.
 
 Policies cannot read files, use the network, inspect the controller's internal state, use randomness, or read the real clock. The models generating policies do not get hidden benchmark records or replay results.
 
+Imports are limited to `__future__`, `array`, `bisect`, `collections`, `decimal`, `fractions`, `functools`, `heapq`, `itertools`, `math`, `operator`, `statistics`, `typing`, and `scheduler_interface`. Relative and wildcard imports and imports of private names are not allowed.
+
+Keep module-level code to imports, function definitions, an optional docstring, and immutable literal constants. Function defaults must also be immutable literals. Decorators, `global`/`nonlocal`, private attribute access, attribute writes, dynamic execution, and runtime introspection are not allowed.
+
 The simulation advances between arrivals and completions. At each event timestamp, the controller does the following:
 
 1. Finishes all jobs completing now and frees their resources.
@@ -58,13 +62,13 @@ An invalid action ends the run. The controller does not skip bad IDs or repair t
 
 - `VALID`: all jobs finished in the simulation.
 - `SYNTAX_ERROR`: the policy code could not be compiled.
-- `INTERFACE_ERROR`: no callable `schedule`, or the returned container or ID types are wrong.
+- `INTERFACE_ERROR`: the code breaks the policy requirements, has no callable `schedule`, or returns the wrong container or ID types.
 - `INVALID_ACTION`: duplicate IDs, IDs that are not waiting, or a selection that exceeds free resources.
 - `RUNTIME_ERROR`: an exception while loading or running the policy.
 - `TIMEOUT`: an execution time limit was exceeded.
 - `DEADLOCK`: jobs are waiting and there are no future events.
 
-Execution time limits need to be set before evaluating generated policies and must be the same for all candidates.
+All candidates have the same wall-clock limit for a complete replay, including loading the policy and data. Exceeding it gives `TIMEOUT`.
 
 For scoring, a job's wait is `simulated_start - eligible`, in seconds. We do not use its historical start time. Mean wait is `sum(waits) / N` over all jobs. For P95, sort the waits and take rank `ceil(0.95 * N)`, counting ranks from 1.
 
