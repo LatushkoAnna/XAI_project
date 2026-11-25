@@ -151,14 +151,14 @@ def run_worker(policy, data):
 
 
 def run_replay(policy, data, timeout):
-    if not math.isfinite(timeout) or timeout <= 0:
-        raise ValueError("Timeout must be a positive finite number of seconds.")
+    if math.isnan(timeout) or timeout <= 0:
+        raise ValueError("Timeout must be positive seconds or inf.")
     command = [sys.executable, "-X", "utf8", str(Path(__file__).resolve()), str(policy),
                "--data", str(data), "--worker"]
     started = time.perf_counter()
     try:
         process = subprocess.run(command, capture_output=True, text=True, encoding="utf-8",
-                                 timeout=timeout, check=True)
+                                 timeout=None if timeout == math.inf else timeout, check=True)
         result = json.loads(process.stdout)
         if not isinstance(result, dict) or "status" not in result:
             result = {"status": "RUNTIME_ERROR", "error": "Replay process returned an invalid result."}
@@ -179,7 +179,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("policy", help="fcfs, backfill, or a Python file defining schedule")
     parser.add_argument("--data", type=Path, default=DATA)
-    parser.add_argument("--timeout", type=float, help="whole-replay wall-clock limit in seconds")
+    parser.add_argument("--timeout", type=float, help="whole-replay limit in seconds, or inf for no limit")
     parser.add_argument("--output", type=Path)
     parser.add_argument("--worker", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()

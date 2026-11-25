@@ -227,15 +227,17 @@ class SimulatorTests(unittest.TestCase):
                 run_replay("fcfs", "unused.tsv", 10)
 
     def test_cli_saves_json(self):
-        output = self.folder / "results" / "fcfs.json"
-        process = subprocess.run(
-            [sys.executable, "simulator.py", "fcfs", "--data", str(self.workload_file()),
-             "--timeout", "10", "--output", str(output)],
-            capture_output=True, text=True, timeout=15,
-        )
-        self.assertEqual(process.returncode, 0, process.stderr)
-        self.assertEqual(json.loads(process.stdout), json.loads(output.read_text()))
-        self.assertEqual(json.loads(output.read_text())["status"], "VALID")
+        for timeout in ("10", "inf"):
+            with self.subTest(timeout=timeout):
+                output = self.folder / "results" / f"fcfs_{timeout}.json"
+                process = subprocess.run(
+                    [sys.executable, "simulator.py", "fcfs", "--data", str(self.workload_file()),
+                     "--timeout", timeout, "--output", str(output)],
+                    capture_output=True, text=True, timeout=15,
+                )
+                self.assertEqual(process.returncode, 0, process.stderr)
+                self.assertEqual(json.loads(process.stdout), json.loads(output.read_text()))
+                self.assertEqual(json.loads(output.read_text())["status"], "VALID")
 
 
 if __name__ == "__main__":
