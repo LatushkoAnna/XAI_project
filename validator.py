@@ -75,11 +75,52 @@ def check_source(source, filename="<policy>"):
     return code
 
 
-def checked_jobs(records, cpus, memory_mb, window_start, window_end):
-    if any(type(value) is not int for value in (cpus, memory_mb, window_start, window_end)):
-        raise ValueError("Capacities and window bounds must be integers.")
-    if min(cpus, memory_mb) <= 0 or window_start >= window_end:
-        raise ValueError("Capacities and window length must be positive.")
+def validate_initial_state(initial, window_end):
+    try:
+        start, nodes, running = initial["current_time"], initial["nodes"], initial["running_jobs"]
+    except (KeyError, TypeError) as exc:
+        raise ValueError("Initial state needs current_time, nodes, and running_jobs.") from exc
+    if type(start) is not int or type(window_end) is not int or start >= window_end:
+        raise ValueError("Invalid simulation window.")
+    if type(nodes) is not list or not nodes or type(running) is not list:
+        raise ValueError("Initial nodes and running jobs must be lists; nodes cannot be empty.")
+    capacities = {}
+    for node in nodes:
+        try:
+            node_id, cpu, memory = node["node_id"], node["cpus"], node["memory_mb"]
+        except (KeyError, TypeError) as exc:
+            raise ValueError("Invalid initial node record.") from exc
+        if type(node_id) is not str or not node_id or node_id in capacities:
+            raise ValueError("Node IDs must be unique nonempty strings.")
+        if any(type(value) is not int or value <= 0 for value in (cpu, memory)):
+            raise ValueError("Node capacities must be positive integers.")
+        capacities[node_id] = cpu
+    seen = set()
+    used_cpu = dict.fromkeys(capacities, 0)
+    # Historical RAM overbooking is preserved; new assignments are checked separately.
+    for job in running:
+        try:
+            job_id, node_id = job["job_id"], job["node_id"]
+            cpu, memory, remaining = job["alloccpus"], job["allocmem"], job["remaining_seconds"]
+        except (KeyError, TypeError) as exc:
+            raise ValueError("Invalid initial reservation.") from exc
+        if type(job_id) is not int or job_id in seen:
+            raise ValueError("Initial job IDs must be unique integers.")
+        if type(node_id) is not str or node_id not in capacities:
+            raise ValueError(f"Unknown initial node for job {job_id}.")
+        if any(type(value) is not int or value <= 0 for value in (cpu, memory, remaining)):
+            raise ValueError(f"Invalid resources or remaining duration for job {job_id}.")
+        seen.add(job_id)
+        used_cpu[node_id] += cpu
+        if used_cpu[node_id] > capacities[node_id]:
+            raise ValueError(f"Initial CPU reservations exceed capacity on {node_id}.")
+
+
+def checked_jobs(records, nodes, window_start, window_end):
+    if type(window_end) is not int or (window_start is not None and
+            (type(window_start) is not int or window_start >= window_end)):
+        raise ValueError("Invalid arrival window.")
+    node_types = {(node.cpus, node.memory_mb) for node in nodes.values()}
     seen = set()
     previous = None
     for job, elapsed in records:
@@ -88,9 +129,9 @@ def checked_jobs(records, cpus, memory_mb, window_start, window_end):
             raise ValueError("Workload fields must be integers.")
         if min(job.alloccpus, job.allocmem, job.timelimit, elapsed) <= 0:
             raise ValueError(f"Nonpositive resource request or duration for job {job.job_id}")
-        if job.alloccpus > cpus or job.allocmem > memory_mb:
-            raise ValueError(f"Job {job.job_id} does not fit the cluster.")
-        if not window_start <= job.eligible < window_end:
+        if not any(job.alloccpus <= c and job.allocmem <= m for c, m in node_types):
+            raise ValueError(f"Job {job.job_id} does not fit any node.")
+        if job.eligible >= window_end or (window_start is not None and job.eligible < window_start):
             raise ValueError(f"Job {job.job_id} is outside the arrival window.")
         if job.job_id in seen:
             raise ValueError(f"Duplicate workload ID: {job.job_id}")
@@ -102,16 +143,25 @@ def checked_jobs(records, cpus, memory_mb, window_start, window_end):
         yield job, elapsed
 
 
-def validate_selection(selected, waiting, free_cpus, free_memory):
-    if type(selected) is not list or any(type(job_id) is not int for job_id in selected):
-        raise PolicyError("INTERFACE_ERROR", "schedule must return a list of integer IDs.")
-    if len(set(selected)) != len(selected):
-        raise PolicyError("INVALID_ACTION", "Duplicate selected IDs.")
-    cpus = memory = 0
-    for job_id in selected:
+def validate_selection(selected, waiting, nodes):
+    if type(selected) is not list or any(
+        type(item) is not tuple or len(item) != 2 or
+        type(item[0]) is not int or type(item[1]) is not str for item in selected
+    ):
+        raise PolicyError("INTERFACE_ERROR", "schedule must return a list of (integer job ID, string node ID) tuples.")
+    seen = set()
+    used = {}
+    for job_id, node_id in selected:
+        if job_id in seen:
+            raise PolicyError("INVALID_ACTION", f"Duplicate selected job {job_id}.")
         if job_id not in waiting:
             raise PolicyError("INVALID_ACTION", f"Job {job_id} is not waiting.")
-        cpus += waiting[job_id].alloccpus
-        memory += waiting[job_id].allocmem
-    if cpus > free_cpus or memory > free_memory:
-        raise PolicyError("INVALID_ACTION", "The selected batch exceeds free resources.")
+        if node_id not in nodes:
+            raise PolicyError("INVALID_ACTION", f"Unknown node {node_id}.")
+        seen.add(job_id)
+        usage = used.setdefault(node_id, [0, 0])
+        usage[0] += waiting[job_id].alloccpus
+        usage[1] += waiting[job_id].allocmem
+        node = nodes[node_id]
+        if usage[0] > node.free_cpus or usage[1] > node.free_memory_mb:
+            raise PolicyError("INVALID_ACTION", f"The selected batch exceeds free resources on {node_id}.")

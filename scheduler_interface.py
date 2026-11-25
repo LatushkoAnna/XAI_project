@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from typing import Collection
 
 
 @dataclass(frozen=True)
@@ -11,8 +12,16 @@ class Job:
 
 
 @dataclass(frozen=True)
-class SchedulerState:
-    current_time: int
+class Node:
+    node_id: str
+    cpus: int
+    memory_mb: int
     free_cpus: int
     free_memory_mb: int
-    waiting_jobs: tuple[Job, ...]
+
+
+@dataclass(frozen=True)
+class SchedulerState:
+    current_time: int
+    nodes: tuple[Node, ...]
+    waiting_jobs: Collection[Job]
