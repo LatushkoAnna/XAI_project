@@ -4,7 +4,7 @@ import tarfile
 from pathlib import Path
 
 
-DATA_DIR = Path(__file__).resolve().parent / "data"
+DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 RAW_DIR = DATA_DIR / "raw"
 OUTPUT = DATA_DIR / "processed" / "2024-07_htc_completed.tsv"
 
