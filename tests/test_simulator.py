@@ -8,7 +8,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from baselines import backfill, fcfs
-from scheduler_interface import Job, SchedulerState
+from scheduler_interface import Job, Node, SchedulerState
 from simulator import JULY_START, load_jobs, load_policy, run_replay, simulate
 from validator import PolicyError
 
@@ -17,14 +17,33 @@ def record(job_id, eligible=0, cpus=1, memory=1, elapsed=1, timelimit=60):
     return Job(job_id, eligible, cpus, memory, timelimit), elapsed
 
 
+def initial_state(nodes=(("n0", 2, 2),), running=(), current_time=0):
+    return {"current_time": current_time,
+            "nodes": [{"node_id": name, "cpus": cpu, "memory_mb": memory}
+                      for name, cpu, memory in nodes],
+            "running_jobs": list(running)}
+
+
 class SimulatorTests(unittest.TestCase):
     def setUp(self):
         self.directory = tempfile.TemporaryDirectory(prefix="simulator tests ")
         self.addCleanup(self.directory.cleanup)
         self.folder = Path(self.directory.name)
+        self.background = self.folder / "background.tsv"
+        self.initial_waiting = self.folder / "waiting.tsv"
+        self.initial_running = self.folder / "running.json"
+        header = "jobid\teligible\talloccpus\tallocmem\ttimelimit\telapsed\n"
+        self.background.write_text(header, encoding="utf-8")
+        self.initial_waiting.write_text(header, encoding="utf-8")
+        self.initial_running.write_text(json.dumps(initial_state(current_time=JULY_START)), encoding="utf-8")
 
-    def replay(self, records, policy=fcfs, cpus=2, memory=2, end=10):
-        return simulate(records, policy, cpus, memory, 0, end)
+    def replay(self, records, policy=fcfs, cpus=2, memory=2, end=10, **inputs):
+        return simulate(records, policy, initial_state((("n0", cpus, memory),)),
+                        window_end=end, **inputs)
+
+    def process_replay(self, policy, data, timeout):
+        return run_replay(policy, data, timeout, self.background,
+                          self.initial_waiting, self.initial_running)
 
     def policy_file(self, source):
         path = self.folder / "policy.py"
@@ -69,7 +88,7 @@ class SimulatorTests(unittest.TestCase):
         calls = []
 
         def policy(state):
-            calls.append((state.current_time, state.free_cpus,
+            calls.append((state.current_time, state.nodes[0].free_cpus,
                           tuple(job.job_id for job in state.waiting_jobs)))
             return fcfs(state)
 
@@ -82,7 +101,7 @@ class SimulatorTests(unittest.TestCase):
         calls = []
 
         def policy(state):
-            calls.append((state.current_time, state.free_cpus, state.free_memory_mb))
+            calls.append((state.current_time, state.nodes[0].free_cpus, state.nodes[0].free_memory_mb))
             return fcfs(state)
 
         jobs = [record(1, 0, 1, 1, 5), record(2, 0, 2, 3, 5), record(3, 5, 3, 4, 1)]
@@ -96,7 +115,7 @@ class SimulatorTests(unittest.TestCase):
 
         def policy(state):
             calls.append(state.current_time)
-            return [state.waiting_jobs[0].job_id]
+            return [(next(iter(state.waiting_jobs)).job_id, "n0")]
 
         result = self.replay([record(2, elapsed=5), record(10)], policy)
         self.assertEqual(calls, [0, 5])
@@ -116,12 +135,12 @@ class SimulatorTests(unittest.TestCase):
 
     def test_future_job_cannot_be_selected(self):
         with self.assertRaises(PolicyError) as caught:
-            self.replay([record(1), record(2, eligible=1)], lambda state: [2])
+            self.replay([record(1), record(2, eligible=1)], lambda state: [(2, "n0")])
         self.assertEqual(caught.exception.status, "INVALID_ACTION")
 
     def test_started_job_cannot_be_selected_again(self):
         with self.assertRaises(PolicyError) as caught:
-            self.replay([record(1), record(2, eligible=1)], lambda state: [1])
+            self.replay([record(1), record(2, eligible=1)], lambda state: [(1, "n0")])
         self.assertEqual(caught.exception.status, "INVALID_ACTION")
 
     def test_policy_exception(self):
@@ -161,12 +180,12 @@ class SimulatorTests(unittest.TestCase):
             'import math\n'
             'WEIGHT = 2\n'
             'def score(job, weight=2): return weight * math.sqrt(job.timelimit)\n'
-            'def schedule(state: SchedulerState) -> list[int]:\n'
-            ' return [job.job_id for job in sorted(state.waiting_jobs, key=score)]\n'
+            'def schedule(state: SchedulerState) -> list[tuple[int, str]]:\n'
+            ' return [(job.job_id, state.nodes[0].node_id) for job in sorted(state.waiting_jobs, key=score)]\n'
         )
         policy = load_policy(str(path))
-        state = SchedulerState(0, 2, 2, (record(1)[0], record(2)[0]))
-        self.assertEqual(policy(state), [1, 2])
+        state = SchedulerState(0, (Node("n0", 2, 2, 2, 2),), (record(1)[0], record(2)[0]))
+        self.assertEqual(policy(state), [(1, "n0"), (2, "n0")])
 
     def test_loading_errors(self):
         for source, status in (
@@ -179,32 +198,48 @@ class SimulatorTests(unittest.TestCase):
             self.assertEqual(caught.exception.status, status)
 
     def test_replay_process_and_policy_prints(self):
-        policy = self.policy_file("def schedule(state):\n print('noise')\n return [job.job_id for job in state.waiting_jobs]\n")
-        result = run_replay(str(policy), self.workload_file(), 10)
+        policy = self.policy_file("def schedule(state):\n print('noise')\n return [(job.job_id, state.nodes[0].node_id) for job in state.waiting_jobs]\n")
+        result = self.process_replay(str(policy), self.workload_file(), 10)
         self.assertEqual(result["status"], "VALID")
         self.assertEqual(result["jobs"], 1)
 
     def test_failed_replay_has_no_wait_score(self):
         for source, status in (
-            ("def schedule(state): return [999]", "INVALID_ACTION"),
+            ("def schedule(state): return [(999, 'n0')]", "INVALID_ACTION"),
             ("def schedule(state): return None", "INTERFACE_ERROR"),
             ("def schedule(state): return 1 / 0", "RUNTIME_ERROR"),
             ("def schedule(state): return []", "DEADLOCK"),
         ):
             policy = self.policy_file(source)
             with self.subTest(status=status):
-                result = run_replay(str(policy), self.workload_file(), 10)
+                result = self.process_replay(str(policy), self.workload_file(), 10)
                 self.assertEqual(result["status"], status)
                 self.assertNotIn("mean_wait_seconds", result)
 
+    def test_replay_process_loads_all_four_inputs(self):
+        running = {"job_id": 10, "node_id": "n0", "alloccpus": 1,
+                   "allocmem": 1, "remaining_seconds": 2}
+        self.initial_running.write_text(json.dumps(initial_state(
+            (("n0", 1, 1),), [running], JULY_START)), encoding="utf-8")
+        with self.initial_waiting.open("a", encoding="utf-8") as output:
+            output.write(f"20\t{JULY_START - 1}\t1\t1\t60\t3\n")
+        with self.background.open("a", encoding="utf-8") as output:
+            output.write(f"30\t{JULY_START + 1}\t1\t1\t60\t4\n")
+        scored = self.workload_file()
+        scored.write_text(scored.read_text().replace(str(JULY_START), str(JULY_START + 2)), encoding="utf-8")
+        result = self.process_replay("fcfs", scored, 10)
+        self.assertEqual(result["status"], "VALID")
+        self.assertEqual(result["jobs"], 1)
+        self.assertEqual(result["mean_wait_seconds"], 7)
+
     def test_whole_replay_timeout(self):
         policy = self.policy_file("def schedule(state):\n while True:\n  pass\n")
-        result = run_replay(str(policy), self.workload_file(), 1)
+        result = self.process_replay(str(policy), self.workload_file(), 1)
         self.assertEqual(result["status"], "TIMEOUT")
 
     def test_missing_input_path_with_unicode_is_a_configuration_error(self):
         with self.assertRaisesRegex(ValueError, "нет.tsv"):
-            run_replay("fcfs", self.folder / "нет.tsv", 10)
+            self.process_replay("fcfs", self.folder / "нет.tsv", 10)
 
     def test_worker_failure_keeps_diagnostics(self):
         error = subprocess.CalledProcessError(1, ["worker"], stderr="worker traceback")
@@ -227,15 +262,19 @@ class SimulatorTests(unittest.TestCase):
                 run_replay("fcfs", "unused.tsv", 10)
 
     def test_cli_saves_json(self):
-        output = self.folder / "results" / "fcfs.json"
-        process = subprocess.run(
-            [sys.executable, "simulator.py", "fcfs", "--data", str(self.workload_file()),
-             "--timeout", "10", "--output", str(output)],
-            capture_output=True, text=True, timeout=15,
-        )
-        self.assertEqual(process.returncode, 0, process.stderr)
-        self.assertEqual(json.loads(process.stdout), json.loads(output.read_text()))
-        self.assertEqual(json.loads(output.read_text())["status"], "VALID")
+        for timeout in ("10", "inf"):
+            with self.subTest(timeout=timeout):
+                output = self.folder / "results" / f"fcfs_{timeout}.json"
+                process = subprocess.run(
+                    [sys.executable, "simulator.py", "fcfs", "--data", str(self.workload_file()),
+                     "--background", str(self.background), "--initial-waiting", str(self.initial_waiting),
+                     "--initial-running", str(self.initial_running),
+                     "--timeout", timeout, "--output", str(output)],
+                    capture_output=True, text=True, timeout=15,
+                )
+                self.assertEqual(process.returncode, 0, process.stderr)
+                self.assertEqual(json.loads(process.stdout), json.loads(output.read_text()))
+                self.assertEqual(json.loads(output.read_text())["status"], "VALID")
 
 
 if __name__ == "__main__":

@@ -16,9 +16,9 @@ OPTIONS = {
 
 
 def main():
-    prompt = (ROOT / "prompts/scheduling_prompt.md").read_text(encoding="utf-8-sig")
+    prompt = (ROOT / "prompts/scheduling_prompt_nodes.md").read_text(encoding="utf-8-sig")
     for seed in range(1, 6):
-        output = ROOT / "experiments/generated/qwen" / f"{seed:02}" / "response.txt"
+        output = ROOT / "experiments/extended/generated/qwen" / f"{seed:02}" / "response.txt"
         if output.exists():
             print(f"Skipping {seed:02}: response.txt already exists.", flush=True)
             continue
