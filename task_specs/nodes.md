@@ -1,4 +1,4 @@
-# Scheduling task
+# Node scheduling task
 
 We want to compare Python schedulers that choose which waiting jobs to start and which nodes to put them on. The main goal is to reduce mean waiting time. We also look at P95 waiting time to see how long the more delayed jobs have to wait.
 
@@ -34,7 +34,7 @@ def schedule(state: SchedulerState) -> list[tuple[int, str]]:
     ...
 ```
 
-The three data classes are defined in `scheduler_interface.py`. Their fields cannot be reassigned by the policy. A `Job` contains:
+The three data classes are defined in [the node interface](../simulators/nodes/scheduler_interface.py). Their fields cannot be reassigned by the policy. A `Job` contains:
 
 - `job_id`: integer ID, taken from `jobid` in the TSV;
 - `eligible`: arrival time in seconds;

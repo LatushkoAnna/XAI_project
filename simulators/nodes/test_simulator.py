@@ -266,7 +266,8 @@ class SimulatorTests(unittest.TestCase):
             with self.subTest(timeout=timeout):
                 output = self.folder / "results" / f"fcfs_{timeout}.json"
                 process = subprocess.run(
-                    [sys.executable, "simulator.py", "fcfs", "--data", str(self.workload_file()),
+                    [sys.executable, str(Path(__file__).with_name("simulator.py")),
+                     "fcfs", "--data", str(self.workload_file()),
                      "--background", str(self.background), "--initial-waiting", str(self.initial_waiting),
                      "--initial-running", str(self.initial_running),
                      "--timeout", timeout, "--output", str(output)],

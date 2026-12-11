@@ -15,7 +15,7 @@ from scheduler_interface import Job, Node, SchedulerState
 from validator import PolicyError, check_source, checked_jobs, validate_initial_state, validate_selection
 
 
-DATA = Path(__file__).resolve().parent / "data/processed/2024-07_htc_completed.tsv"
+DATA = Path(__file__).resolve().parents[2] / "data/processed/2024-07_htc_completed.tsv"
 BACKGROUND = DATA.with_name("2024-07_htc_background.tsv")
 INITIAL_WAITING = DATA.with_name("2024-07_htc_initial_waiting.tsv")
 INITIAL_RUNNING = DATA.with_name("2024-07_htc_initial_running.json")

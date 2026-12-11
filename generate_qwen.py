@@ -1,3 +1,4 @@
+import argparse
 import json
 from pathlib import Path
 from urllib.request import Request, urlopen
@@ -16,9 +17,13 @@ OPTIONS = {
 
 
 def main():
-    prompt = (ROOT / "prompts/scheduling_prompt_nodes.md").read_text(encoding="utf-8-sig")
+    parser = argparse.ArgumentParser(description="Generate Qwen policies for one replay setup.")
+    parser.add_argument("setup", choices=("pooled", "nodes"))
+    setup = parser.parse_args().setup
+    prompt = (ROOT / "prompts" / f"{setup}.md").read_text(encoding="utf-8-sig")
+    attempts = ROOT / "experiments" / setup / "generated/qwen"
     for seed in range(1, 6):
-        output = ROOT / "experiments/extended/generated/qwen" / f"{seed:02}" / "response.txt"
+        output = attempts / f"{seed:02}" / "response.txt"
         if output.exists():
             print(f"Skipping {seed:02}: response.txt already exists.", flush=True)
             continue
