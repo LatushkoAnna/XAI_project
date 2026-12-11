@@ -2,7 +2,7 @@
 
 GPT-6.2 and Qwen3-14B each generated five Python scheduling policies for two replays of the CC-IN2P3 July 2024 workload. Both replays score the same completed jobs.
 
-[Paper](report/paper.md) · [Presentation slides](report/LLM_Cluster_Scheduling.pptx)
+[Paper](report/paper.md) · [Presentation slides (PDF)](report/LLM_Cluster_Scheduling.pdf)
 
 18 of the 20 generated policies were valid. GPT-6.2 beat greedy backfill on both mean and 95th-percentile waiting time in 3 of 5 pooled attempts and all 5 node attempts.
 
@@ -54,4 +54,4 @@ With Matplotlib installed, `python report/analyze_results.py` reproduces the sum
 - The project code, including the saved scheduling policies, is released under the [MIT License](LICENSE).
 - The workload by Guillaume Cochard and Bertrand Simon and the processed inputs derived from it are under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The [data notice](data/LICENSE.md) records the source and how the files were prepared.
 - The original paper text and project figures in `report/figures/` are released under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
-- The PowerPoint includes the *Workflow Optimization* template by Slidesgo, icons by Flaticon and illustrations by Freepik. The template and assets retain their respective terms and are excluded from the project's MIT and CC BY grants. [Template](https://slidesgo.com/theme/workflow-optimization) · [Slidesgo terms](https://slidesgo.com/terms-conditions)
+- The presentation slides include the *Workflow Optimization* template by Slidesgo, icons by Flaticon and illustrations by Freepik. The template and assets retain their respective terms and are excluded from the project's MIT and CC BY grants. [Template](https://slidesgo.com/theme/workflow-optimization) · [Slidesgo terms](https://slidesgo.com/terms-conditions)
