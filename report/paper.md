@@ -308,6 +308,8 @@ Separate baseline checks help distinguish the effects of individual changes. The
 | Completed only | Historical | Nodes | 2.310 | 0.636 |
 | Completed and background | Historical | Nodes | 36.057 | 4.782 |
 
+[JSON results for Table 4](../experiments/baseline_checks/README.md).
+
 Adding nodes raises FCFS mean wait, but lowers the mean for this greedy backfill implementation. The node constraints change which jobs it starts and therefore change later decisions. This is a property of the heuristic's trajectory, not a statement that node constraints improve the best achievable schedule: a pooled system could reproduce a node-feasible schedule.
 
 The initial state alone makes a small difference to these aggregate means. Adding background arrivals makes a much larger difference. Successful jobs were competing with work that Configuration A omitted. The expanded experiment therefore measures behavior under a substantially more demanding resource situation.

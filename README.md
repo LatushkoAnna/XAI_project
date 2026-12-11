@@ -2,6 +2,10 @@
 
 GPT-6.2 and Qwen3-14B each generated five Python scheduling policies for two replays of the CC-IN2P3 July 2024 workload. Both replays score the same completed jobs.
 
+[Paper](report/paper.md) · [Presentation slides](report/LLM_Cluster_Scheduling.pptx)
+
+18 of the 20 generated policies were valid. GPT-6.2 beat greedy backfill on both mean and 95th-percentile waiting time in 3 of 5 pooled attempts and all 5 node attempts.
+
 | Setup | Task and prompt | Replay code | Responses, policies and results |
 | --- | --- | --- | --- |
 | A · Shared pool | [Task](task_specs/pooled.md) · [Prompt](prompts/pooled.md) | [simulators/pooled](simulators/pooled/) | [experiments/pooled](experiments/pooled/) |
@@ -35,7 +39,7 @@ Use `fcfs` or `backfill` in place of the policy path to run a baseline. To save 
 
 To collect Qwen responses through a local Ollama instance, run `python generate_qwen.py pooled` or `python generate_qwen.py nodes`. The generator skips existing responses.
 
-## Tests and report
+## Tests and analysis
 
 ```sh
 python -m unittest discover -s simulators/pooled
@@ -43,7 +47,7 @@ python -m unittest discover -s simulators/nodes
 python -m unittest discover -s tests
 ```
 
-The [paper](report/paper.md) explains the benchmark and compares the recorded results. The [slides](report/LLM_Cluster_Scheduling.pptx) summarize the findings. With Matplotlib installed, `python report/analyze_results.py` reproduces the summary calculations and the figure.
+With Matplotlib installed, `python report/analyze_results.py` reproduces the summary calculations and the figure.
 
 ## Licenses
 

@@ -1,0 +1,14 @@
+{
+  "status": "VALID",
+  "jobs": 1626015,
+  "mean_wait_seconds": 8316.810415033071,
+  "median_wait_seconds": 313,
+  "p95_wait_seconds": 39916,
+  "p99_wait_seconds": 50741,
+  "max_wait_seconds": 55329,
+  "zero_wait_pct": 48.08737926771893,
+  "cpu_utilization_pct": 38.93333669289794,
+  "ram_utilization_pct": 72.99594312939833,
+  "policy": "fcfs",
+  "wall_seconds": 67.55861159999768
+}
