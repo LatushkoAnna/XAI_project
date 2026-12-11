@@ -1,0 +1,6 @@
+{
+  "status": "INTERFACE_ERROR",
+  "error": "Use only imports, functions, and immutable literal constants at module level.",
+  "policy": "experiments/nodes/generated/qwen/04/policy.py",
+  "wall_seconds": 0.1069985799999813
+}

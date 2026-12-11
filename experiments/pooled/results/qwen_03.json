@@ -1,0 +1,14 @@
+{
+  "status": "VALID",
+  "jobs": 1626015,
+  "mean_wait_seconds": 3126.867344397192,
+  "median_wait_seconds": 0,
+  "p95_wait_seconds": 15221,
+  "p99_wait_seconds": 24325,
+  "max_wait_seconds": 218232,
+  "zero_wait_pct": 53.75368615910677,
+  "cpu_utilization_pct": 38.383743610404075,
+  "ram_utilization_pct": 72.06712197856227,
+  "policy": "experiments/pooled/generated/qwen/03/policy.py",
+  "wall_seconds": 3917.255207200011
+}

@@ -9,6 +9,6 @@
   "zero_wait_pct": 53.7244121364194,
   "cpu_utilization_pct": 38.38374487877793,
   "ram_utilization_pct": 72.06712593729402,
-  "policy": "experiments/generated/qwen/01/policy.py",
+  "policy": "experiments/pooled/generated/qwen/01/policy.py",
   "wall_seconds": 3117.874655300002
 }

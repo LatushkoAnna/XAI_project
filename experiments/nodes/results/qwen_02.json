@@ -1,0 +1,6 @@
+{
+  "status": "INTERFACE_ERROR",
+  "error": "Import not allowed: dataclasses",
+  "policy": "experiments/nodes/generated/qwen/02/policy.py",
+  "wall_seconds": 0.10156991999997445
+}

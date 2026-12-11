@@ -1,0 +1,14 @@
+{
+  "status": "VALID",
+  "jobs": 1626015,
+  "mean_wait_seconds": 9837.23752240908,
+  "median_wait_seconds": 747,
+  "p95_wait_seconds": 42708,
+  "p99_wait_seconds": 145327,
+  "max_wait_seconds": 2221011,
+  "zero_wait_pct": 26.004864653770106,
+  "cpu_utilization_pct": 52.37984646871058,
+  "ram_utilization_pct": 96.05289866700856,
+  "policy": "experiments/nodes/generated/chatgpt_6_2/02/policy.py",
+  "wall_seconds": 22821.260978778
+}
